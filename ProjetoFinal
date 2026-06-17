@@ -6,6 +6,7 @@
 //  Pin mapping:
 //    CLOCK_50     → processor clock (50 MHz)
 //    KEY[0]       → reset (active low)
+//    KEY[1]       → step button (avança o clock do processador manualmente)
 //    SW[17:0]     → Switches[17:0] input (IN instruction)
 //    LEDR[17:0]   → Display[17:0]  output (OUT instruction)
 //    LEDG[8:0]    → status LEDs
@@ -39,6 +40,9 @@ module projetofinal (
     wire        rst;
     wire [31:0] Switches;
     wire [31:0] Display;
+    
+    wire        clk_lento;
+    wire        clock_passo; // Sinal do botão para o processador
 
     // ── Control signals exposed from processor ─────────────────────────────────
     wire        HLT_sig;
@@ -52,9 +56,26 @@ module projetofinal (
     // ── Switches: SW[17:0] → Switches[17:0], upper bits = 0 ───────────────────
     assign Switches = {14'b0, SW[17:0]};
 
+    // ── Geração de Clock Lento e Debounce do Botão ─────────────────────────────
+    
+    // Instancia o divisor de frequência (50MHz -> ~1Hz)
+    DivisorFreq #(
+        .DIVISOR(2500000) // Ajustado para ~10Hz para o botão responder mais rápido
+    ) div_clock (
+        .clk_in  (CLOCK_50),
+        .clk_out (clk_lento)
+    );
+
+    // Instancia o botão para o modo Step (KEY[1])
+    botao btn_step (
+        .clk     (clk_lento),
+        .btn_n   (KEY[1]),
+        .BOTTON  (clock_passo)
+    );
+
     // ── Processor instantiation ────────────────────────────────────────────────
     Processador proc (
-        .clk      (CLOCK_50),
+        .clk      (clock_passo), // O processador agora "pula" no pulso do botão
         .rst      (rst),
         .Switches (Switches),
         .Display  (Display)
@@ -121,4 +142,4 @@ module hex_decoder (
             default: seg = 7'b1111111; // off
         endcase
     end
-endmodule   
+endmodule
