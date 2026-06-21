@@ -42,9 +42,29 @@ module Processador (
     input  wire        clk,
     input  wire        rst,
 
-    // ── I/O ports (IN / OUT instructions) ────────────────────────────────────
-    input  wire [31:0] Switches,    // IN  instruction: RD <= SWITCHES
-    output wire [31:0] Display      // OUT instruction: DISPLAY <= RS
+    input  wire [31:0] Switches,
+    output wire [31:0] Display,
+
+    // =============================
+    // DEBUG - sinais para waveform
+    // =============================
+    output wire [31:0] dbg_PC,
+    output wire [31:0] dbg_instruction,
+    output wire [5:0]  dbg_opcode,
+
+    output wire [31:0] dbg_Dado1,
+    output wire [31:0] dbg_Dado2,
+    output wire [31:0] dbg_imediato,
+
+    output wire [31:0] dbg_ResultULA,
+    output wire [31:0] dbg_DadoMemoria,
+
+    output wire        dbg_Zero,
+    output wire        dbg_Negativo,
+
+    output wire        dbg_RegWrite,
+    output wire        dbg_MemRead,
+    output wire        dbg_MemWrite
 );
 
     // =========================================================================
@@ -181,7 +201,7 @@ module Processador (
     // =========================================================================
 
     // ── Program Counter ───────────────────────────────────────────────────────
-    pc pc_inst (
+    PC pc (
         .clk          (clk),
         .HLT          (HLT),
         .Jump         (Jump),
@@ -194,13 +214,13 @@ module Processador (
     );
 
     // ── Instruction Memory (ROM) ──────────────────────────────────────────────
-    MemInstrucao rom_inst (
+    MemInstrucao rom (
         .addr (PC_out[9:0]),
         .q    (instruction)
     );
 
     // ── Control Unit ─────────────────────────────────────────────────────────
-    ucontrole cu_inst (
+    ucontrole uc (
         .Opcode     (opcode),
         .RegWrite   (RegWrite),
         .RHWrite    (RHWrite),
@@ -225,14 +245,14 @@ module Processador (
     );
 
     // ── Immediate Extractor ───────────────────────────────────────────────────
-    Extensor ext_inst (
+    Extensor ext (
         .instruction (instruction),
         .imm_sel     (imm_sel),
         .imediato    (imediato)
     );
 
     // ── ALU ───────────────────────────────────────────────────────────────────
-    ULA ula_inst (
+    ULA ula (
         .A           (Dado1),
         .B           (EntradaB),
         .ALUControl  (ULAControl),
@@ -243,7 +263,7 @@ module Processador (
     );
 
     // ── Register Bank ─────────────────────────────────────────────────────────
-    BancoRegistradores banco_inst (
+    BancoRegistradores banco (
         .clk                (clk),
         .rst                (rst),
         .Registrador1       (Registrador1),
@@ -262,7 +282,7 @@ module Processador (
     );
 
     // ── Data Memory (RAM) ─────────────────────────────────────────────────────
-    MemDados ram_inst (
+    MemDados ram (
         .write_clk  (clk),
         .read_clk   (clk),
         .MemWrite   (MemWrite),
@@ -271,5 +291,27 @@ module Processador (
         .data_in    (mem_data_in),
         .data_out   (DadoMemoria)
     );
+	 
+	     // =============================
+    // DEBUG - conexões para waveform
+    // =============================
+
+    assign dbg_PC          = PC_out;
+    assign dbg_instruction = instruction;
+    assign dbg_opcode      = opcode;
+
+    assign dbg_Dado1       = Dado1;
+    assign dbg_Dado2       = Dado2;
+    assign dbg_imediato    = imediato;
+
+    assign dbg_ResultULA   = ResultULA;
+    assign dbg_DadoMemoria = DadoMemoria;
+
+    assign dbg_Zero        = Zero;
+    assign dbg_Negativo    = Negativo;
+
+    assign dbg_RegWrite    = RegWrite;
+    assign dbg_MemRead     = MemRead;
+    assign dbg_MemWrite    = MemWrite;
 
 endmodule
