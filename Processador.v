@@ -42,30 +42,25 @@ module Processador (
     input  wire        clk,
     input  wire        rst,
 
-    input  wire [31:0] Switches,
-    output wire [31:0] Display,
-
-    // =============================
-    // DEBUG - sinais para waveform
-    // =============================
-    output wire [31:0] dbg_PC,
-    output wire [31:0] dbg_instruction,
-    output wire [5:0]  dbg_opcode,
-
+    // ── Debug outputs ─────────────────────────────────────────────────────────
     output wire [31:0] dbg_Dado1,
     output wire [31:0] dbg_Dado2,
-    output wire [31:0] dbg_imediato,
-
-    output wire [31:0] dbg_ResultULA,
     output wire [31:0] dbg_DadoMemoria,
-
-    output wire        dbg_Zero,
-    output wire        dbg_Negativo,
-
-    output wire        dbg_RegWrite,
     output wire        dbg_MemRead,
-    output wire        dbg_MemWrite
+    output wire        dbg_MemWrite,
+    output wire        dbg_Negativo,
+    output wire [31:0] dbg_PC,
+    output wire        dbg_RegWrite,
+    output wire [31:0] dbg_ResultULA,
+    output wire        dbg_Zero,
+    output wire [31:0] dbg_imediato,
+    output wire [31:0] dbg_instruction,
+    output wire [5:0]  dbg_opcode
 );
+
+    // Internal I/O — no longer exposed at the top level (not in the debug list)
+    wire [31:0] Switches = 32'b0;
+    wire [31:0] Display;
 
     // =========================================================================
     //  Instruction fields
@@ -201,7 +196,7 @@ module Processador (
     // =========================================================================
 
     // ── Program Counter ───────────────────────────────────────────────────────
-    PC pc (
+    pc pc_inst (
         .clk          (clk),
         .HLT          (HLT),
         .Jump         (Jump),
@@ -214,13 +209,13 @@ module Processador (
     );
 
     // ── Instruction Memory (ROM) ──────────────────────────────────────────────
-    MemInstrucao rom (
+    MemInstrucao rom_inst (
         .addr (PC_out[9:0]),
         .q    (instruction)
     );
 
     // ── Control Unit ─────────────────────────────────────────────────────────
-    ucontrole uc (
+    ucontrole cu_inst (
         .Opcode     (opcode),
         .RegWrite   (RegWrite),
         .RHWrite    (RHWrite),
@@ -245,14 +240,14 @@ module Processador (
     );
 
     // ── Immediate Extractor ───────────────────────────────────────────────────
-    Extensor ext (
+    Extensor imm_inst (
         .instruction (instruction),
         .imm_sel     (imm_sel),
         .imediato    (imediato)
     );
 
     // ── ALU ───────────────────────────────────────────────────────────────────
-    ULA ula (
+    ULA ula_inst (
         .A           (Dado1),
         .B           (EntradaB),
         .ALUControl  (ULAControl),
@@ -263,7 +258,7 @@ module Processador (
     );
 
     // ── Register Bank ─────────────────────────────────────────────────────────
-    BancoRegistradores banco (
+    BancoRegistradores banco_inst (
         .clk                (clk),
         .rst                (rst),
         .Registrador1       (Registrador1),
@@ -282,7 +277,7 @@ module Processador (
     );
 
     // ── Data Memory (RAM) ─────────────────────────────────────────────────────
-    MemDados ram (
+    MemDados ram_inst (
         .write_clk  (clk),
         .read_clk   (clk),
         .MemWrite   (MemWrite),
@@ -291,27 +286,22 @@ module Processador (
         .data_in    (mem_data_in),
         .data_out   (DadoMemoria)
     );
-	 
-	     // =============================
-    // DEBUG - conexões para waveform
-    // =============================
 
-    assign dbg_PC          = PC_out;
-    assign dbg_instruction = instruction;
-    assign dbg_opcode      = opcode;
-
+    // =========================================================================
+    //  Debug output assignments
+    // =========================================================================
     assign dbg_Dado1       = Dado1;
     assign dbg_Dado2       = Dado2;
-    assign dbg_imediato    = imediato;
-
-    assign dbg_ResultULA   = ResultULA;
     assign dbg_DadoMemoria = DadoMemoria;
-
-    assign dbg_Zero        = Zero;
-    assign dbg_Negativo    = Negativo;
-
-    assign dbg_RegWrite    = RegWrite;
     assign dbg_MemRead     = MemRead;
     assign dbg_MemWrite    = MemWrite;
+    assign dbg_Negativo    = Negativo;
+    assign dbg_PC          = PC_out;
+    assign dbg_RegWrite    = RegWrite;
+    assign dbg_ResultULA   = ResultULA;
+    assign dbg_Zero        = Zero;
+    assign dbg_imediato    = imediato;
+    assign dbg_instruction = instruction;
+    assign dbg_opcode      = opcode;
 
 endmodule
