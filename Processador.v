@@ -55,7 +55,11 @@ module Processador (
     output wire        dbg_Zero,
     output wire [31:0] dbg_imediato,
     output wire [31:0] dbg_instruction,
-    output wire [5:0]  dbg_opcode
+    output wire [5:0]  dbg_opcode,
+    output wire [31:0] dbg_Display,
+    output wire        dbg_Push,
+    output wire        dbg_Pop,
+    output wire [5:0]  dbg_Registrador1
 );
 
     // Internal I/O — no longer exposed at the top level (not in the debug list)
@@ -122,6 +126,8 @@ module Processador (
     wire [5:0] Registrador2 =
         (MemWrite | Push)   ? RD_field :   // STORE/PUSH: read RD (data to write)
         (opcode == MOV_OP)  ? RS_field :   // MOV: B=RS (A=RZ, result=RS)
+        Branch              ? RD_field :   // Branch (Type I has no RT field —
+                                            // comparison is RS vs RD, per ISA encoding)
         RT_field;                           // default: RT
 
     // =========================================================================
@@ -196,7 +202,7 @@ module Processador (
     // =========================================================================
 
     // ── Program Counter ───────────────────────────────────────────────────────
-    pc pc_inst (
+    PC pc_inst (
         .clk          (clk),
         .HLT          (HLT),
         .Jump         (Jump),
@@ -303,5 +309,9 @@ module Processador (
     assign dbg_imediato    = imediato;
     assign dbg_instruction = instruction;
     assign dbg_opcode      = opcode;
+    assign dbg_Display     = Display;
+    assign dbg_Push        = Push;
+    assign dbg_Pop         = Pop;
+    assign dbg_Registrador1 = Registrador1;
 
 endmodule
